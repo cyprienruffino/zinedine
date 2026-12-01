@@ -3,6 +3,7 @@
 # final weights (1.28B per policy). The opponent pool adds sf6's duel snapshots to sf4/sf5's (more diverse
 # opponents), plus sf7's own as they appear. Same settings as sf5 otherwise (2 policies, GRU, clock, random
 # modifiers, 1000-step points, lr 1e-4, 2 epochs, 4 learner threads).
+# 2026-12-01: resumed at lr 3e-5 (HANDOFF §6.1). At 1e-4 it gained ~+35 Elo from 1.34B to 2.11B, then flattened.
 #
 # This script starts a supervisor that keeps the run alive for days while leaving RAM to Cyprien:
 #   - stops training when available RAM drops below 3.5 GB (kills the process group, so memory is freed)
@@ -21,7 +22,7 @@ cd "$(pwd)"
 train_pid() { ps -eo pid,args | awk '/[t]rain_sf\.py --experiment $EXP / && !/zsh|bash/ {print \$1}' | head -1; }
 start() {  # \$1 = number of workers
   (setsid nohup .venv-sf/bin/python examples/train_sf.py --experiment $EXP --num_workers \$1 --num_envs_per_worker 2 \\
-    --num_policies 2 --switch_cost 0 --shaping 0.02 --anneal_env_steps 4000000 --draw_penalty 0.6 --use_rnn True --rnn_type gru --rnn_size 256 --recurrence 64 --time_feature True --learning_rate 0.0001 --max_episode_steps 1000 --num_epochs 2 --modifiers random --modifier_feature True --opponent_pool runs/sf/sf4/pool_p0,runs/sf/sf4/pool_p1,runs/sf/sf5/pool_p0,runs/sf/sf5/pool_p1,runs/sf/sf6/pool_p0,runs/sf/sf6/pool_p1,runs/sf/sf7/pool_p0,runs/sf/sf7/pool_p1,runs/sf/sf8_exploit/pool_p0 \\
+    --num_policies 2 --switch_cost 0 --shaping 0.02 --anneal_env_steps 4000000 --draw_penalty 0.6 --use_rnn True --rnn_type gru --rnn_size 256 --recurrence 64 --time_feature True --learning_rate 0.00003 --max_episode_steps 1000 --num_epochs 2 --modifiers random --modifier_feature True --opponent_pool runs/sf/sf4/pool_p0,runs/sf/sf4/pool_p1,runs/sf/sf5/pool_p0,runs/sf/sf5/pool_p1,runs/sf/sf6/pool_p0,runs/sf/sf6/pool_p1,runs/sf/sf7/pool_p0,runs/sf/sf7/pool_p1,runs/sf/sf8_exploit/pool_p0 \\
     >> runs/sf/$EXP.log 2>&1 < /dev/null &)
 }
 while true; do
