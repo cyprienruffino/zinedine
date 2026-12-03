@@ -191,7 +191,8 @@ except one on random modifiers.
 | random / pulse | 938 / 938 | 939 / 929 | 970 / 961 |
 
 Human check (day 3): Cyprien, by his own words "terrible at this game", beat the best ES agent 5–3.
-There's no human baseline against the current agents yet.
+Human check (2026-12-03): Cyprien beat the champion (sf7 p0 at 2.108B) **5–1** (`watch.py --human`, one
+match, classic). So the ceiling is the methods, not the game: there is skill the agents haven't found.
 
 ### Run lineage
 `sf1` (MLP duels) → `sf2` (GRU) → `sf3` (+clock, shorter points) → `sf4` (frozen opponents) →
@@ -231,6 +232,19 @@ There's no human baseline against the current agents yet.
    - `valids_fraction` 0.906: ~9% of samples are dropped as off-policy at policy switches.
 
 ## 6. Next steps (ranked)
+
+**Prepared 2026-12-03: `runs/sf8.sh`** (not started; start after sf7's lr-3e-5 check). Observation v3 =
+v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
+the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
+subtractions.
+- Trains from scratch (new input size), in duel self-play, otherwise with sf7's settings.
+- Normalized with robust stats (`scripts/obs_stats_v3.py` → `soccer_rl/obs_stats_v3_rel.npz`).
+- v2 snapshots still play in a v3 env, since they keep the first features of each frame.
+- Verified against an independent recomputation (exact). Smoke-tested in duel and frozen-pool modes,
+  with export and `NumpyPolicy` (1004 inputs).
+- `watch.py` and `elo.py` detect v3 snapshots.
+- Queued after sf8: a higher entropy bonus (`--exploration_loss_coeff` 0.01). The champion is nearly
+  deterministic per step (0.078 nats).
 
 From the day-19 literature review (sources below):
 

@@ -85,11 +85,11 @@ def make_env(full_env_name, cfg=None, env_config=None, render_mode=None):
         env_id = getattr(env_config, "env_id", 0) if env_config is not None else 0
         return SoccerVsPoolEnv(cfg.opponent_pool.split(","), side=("p1", "p2")[env_id % 2],
                                recent_frac=cfg.opponent_recent_frac, seed=env_id,
-                               obs="v2", history=cfg.history, frame_skip=cfg.frame_skip, episode="goal",
+                               obs=cfg.obs_version, history=cfg.history, frame_skip=cfg.frame_skip, episode="goal",
                                max_steps=cfg.max_episode_steps, draw_penalty=cfg.draw_penalty,
                                shaping=cfg.shaping, time_feature=cfg.time_feature,
                                modifiers=cfg.modifiers, modifier_feature=cfg.modifier_feature)
-    return SoccerDuelEnv(obs="v2", history=cfg.history, frame_skip=cfg.frame_skip, episode="goal",
+    return SoccerDuelEnv(obs=cfg.obs_version, history=cfg.history, frame_skip=cfg.frame_skip, episode="goal",
                          max_steps=cfg.max_episode_steps, draw_penalty=cfg.draw_penalty,
                          switch_cost=cfg.switch_cost, shaping=cfg.shaping, anneal_steps=cfg.anneal_env_steps,
                          anneal_start=steps_done_per_env(cfg), time_feature=cfg.time_feature,
@@ -100,6 +100,9 @@ def add_env_args(parser):
     parser.add_argument("--history", type=int, default=4)
     parser.add_argument("--frame_skip", type=int, default=2)
     parser.add_argument("--max_episode_steps", type=int, default=2000)
+    parser.add_argument("--obs_version", type=str, default="v2", choices=["v2", "v3"],
+                        help="v3 = v2 + body-relative positions (parts and ball relative to each torso), appended "
+                             "last in each frame so v2 snapshots still work as frozen opponents")
     parser.add_argument("--draw_penalty", type=float, default=0.3)
     parser.add_argument("--switch_cost", type=float, default=0.0, help="reward cost per new press (anti-mashing)")
     parser.add_argument("--shaping", type=float, default=0.0)

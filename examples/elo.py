@@ -114,7 +114,8 @@ def main():
     ap.add_argument("--max-players", type=int, default=12, help="snapshots per pool, evenly spaced, newest included")
     ap.add_argument("--games", type=int, default=20, help="games per pair (half on each side)")
     ap.add_argument("--procs", type=int, default=8)
-    ap.add_argument("--obs", default="v2", choices=["v1", "v2"])
+    ap.add_argument("--obs", default="v2", choices=["v1", "v2", "v3"],
+                    help="v3 env also rates v2 snapshots: each keeps the first features of every frame")
     ap.add_argument("--history", type=int, default=4)
     ap.add_argument("--time-feature", action="store_true")
     ap.add_argument("--modifier-feature", action="store_true", help="observation includes the match modifiers")

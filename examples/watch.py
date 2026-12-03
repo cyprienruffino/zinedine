@@ -31,11 +31,28 @@ def main():
     ap.add_argument("--episodes", type=int, default=0, help="0 = forever")
     ap.add_argument("--speed", type=float, default=1.0, help="playback speed multiplier")
     ap.add_argument("--frame-skip", type=int, default=None, help="default: 2 with --snapshot, else 4")
+    ap.add_argument("--clock-horizon", type=int, default=1000,
+                    help="steps for the point clock to reach 1, for snapshots trained with it (sf7: 1000-step points)")
     args = ap.parse_args()
     snap = bool(args.snapshot)
     obs_kind = args.obs or ("v2" if snap else "v1")
     history = args.history or (4 if snap else 1)
     frame_skip = args.frame_skip or (2 if snap else 4)
+    # Extra per-frame inputs a snapshot was trained with, read off its input size: the v2 frame has 195
+    # values, +1 for the point clock (time_feature), +7 for the match modifiers (modifier_feature), and obs
+    # v3 adds 48 body-relative positions.
+    extras = {}
+    if snap:
+        from soccer_rl.selfplay import NumpyPolicy
+
+        per_frame = NumpyPolicy(args.snapshot).layers[0][0].shape[1] // history
+        if per_frame >= 195 + 48:  # obs v3: + 48 body-relative positions at the end of each frame
+            obs_kind, per_frame = "v3", per_frame - 48
+        extra = per_frame - 195
+        assert extra in (0, 1, 7, 8), f"unexpected input size {per_frame} per frame"
+        extras = dict(time_feature=extra in (1, 8), modifier_feature=extra in (7, 8))
+        if extras["time_feature"]:
+            extras["clock_horizon"] = args.clock_horizon  # restarts every point in a match
 
     opponent = "keyboard" if args.human else "builtin"
     if args.opponent_snapshot:
@@ -58,6 +75,7 @@ def main():
         frame_skip=frame_skip,
         obs=obs_kind,
         history=history,
+        **extras,
         episode="match",
         max_steps=None,
         render_mode="human",

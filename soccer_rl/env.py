@@ -20,6 +20,10 @@ PLAYER_FLAGS = 3  # grounded, jumped, button held
 PLAYER_TIMERS = 2  # jump_limiter, jump2_delay (obs="v2" only)
 # Per-feature mean/std of the v2 frame measured on real games (scripts/obs_stats.py); flags are left as-is.
 OBS_STATS_PATH = Path(__file__).with_name("obs_stats_v2.npz")
+# obs="v3" adds body-relative positions at the end of each frame (see _rel_features): for each of the 4
+# players, its 5 non-torso parts relative to its torso, and the ball relative to its torso (x, y each).
+REL_FEATURES = 4 * (len(PARTS) - 1 + 1) * 2  # 48
+REL_STATS_PATH = Path(__file__).with_name("obs_stats_v3_rel.npz")  # mean/std of those (scripts/obs_stats_v3.py)
 
 # The game's own modifier probabilities (Game.Start), used for modifiers="random".
 _GAME_MODIFIER_ROLLS = {
@@ -131,12 +135,16 @@ class SoccerPhysicsEnv(gym.Env):
         self.time_feature = time_feature
         self.clock_horizon = clock_horizon or max_steps or 2000
         self._point_steps = 0
-        assert obs in ("v1", "v2")
+        assert obs in ("v1", "v2", "v3")
         self.obs_version = obs
         self._norm = None
-        if obs == "v2" and OBS_STATS_PATH.exists():
+        if obs in ("v2", "v3") and OBS_STATS_PATH.exists():
             z = np.load(OBS_STATS_PATH)
             self._norm = (z["mean"].astype(np.float32), z["std"].astype(np.float32))
+        self._rel_norm = None
+        if obs == "v3" and REL_STATS_PATH.exists():
+            z = np.load(REL_STATS_PATH)
+            self._rel_norm = (z["mean"].astype(np.float32), (1.0 / z["std"]).astype(np.float32))
         self.render_mode = render_mode
         self.render_size = render_size
         if headless is None:
@@ -161,14 +169,15 @@ class SoccerPhysicsEnv(gym.Env):
         self.them = (P1, P1G) if self.mirror else (P2, P2G)
 
         n_bodies = 4 * len(PARTS) + 1
-        self.frame_dim = (n_bodies * BODY_FEATURES + 4 * (PLAYER_FLAGS + (PLAYER_TIMERS if obs == "v2" else 0))
-                          + int(time_feature) + 7 * int(modifier_feature))
+        self.frame_dim = (n_bodies * BODY_FEATURES + 4 * (PLAYER_FLAGS + (PLAYER_TIMERS if obs != "v1" else 0))
+                          + int(time_feature) + 7 * int(modifier_feature) + REL_FEATURES * int(obs == "v3"))
         self.modifier_feature = modifier_feature
         self._mods_vec = np.zeros(7, np.float32)
         self.obs_dim = self.frame_dim * history
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(self.obs_dim,), dtype=np.float32)
         self._frames: dict[bool, deque] = {}  # mirror flag → last `history` frames of that view
         self._last_obs: dict[bool, np.ndarray] = {}  # mirror flag → last complete frame (for reload ticks)
+        self._last_rel: dict[bool, np.ndarray] = {}  # same, for the v3 body-relative features
         self.action_space = spaces.MultiBinary(2) if two_buttons else spaces.Discrete(2)
 
         self._state: State | None = None
@@ -217,7 +226,7 @@ class SoccerPhysicsEnv(gym.Env):
         self._mods_vec = np.array([mods["ground"] == 2, mods["splits"], mods["mini_goals"], mods["big_goals"],
                                    mods["ball"] == 1, mods["ball"] == 2, mods["headless"]], dtype=np.float32)
         reset_opts.update(options)  # raw plugin reset options win (see Bridge.BeginReset)
-        self._state = self.client.reset(**reset_opts)
+        self._state = self._until_ball(self.client.reset(**reset_opts))
         self._steps = 0
         self._point_steps = 0
         self._last_press = False
@@ -241,7 +250,7 @@ class SoccerPhysicsEnv(gym.Env):
                 buttons |= int(b) << i
 
         prev_ball_x = self._ball_x(st)
-        st = self.client.step(buttons, mask, self.frame_skip)
+        st = self._until_ball(self.client.step(buttons, mask, self.frame_skip))
         self._state = st
         self._steps += 1
         self._point_steps += 1
@@ -344,6 +353,19 @@ class SoccerPhysicsEnv(gym.Env):
             self._index[mirror] = (np.array(bodies), np.array(team))
         return self._index[mirror]
 
+    def _until_ball(self, st: State) -> State:
+        """In matches the game reloads the pitch after every point, and a state can arrive mid-reload
+        before the new ball exists. Wait it out one tick at a time (buttons released, events kept)."""
+        events = st.events
+        for _ in range(50):
+            if "Ball" in st.body_names:
+                if events and not st.events:
+                    st.events = events  # don't lose the goal that triggered the reload
+                return st
+            st = self.client.step(0, 0b1111, 1)
+            events |= st.events
+        raise RuntimeError("no ball in the scene after 50 ticks")
+
     def _ball_x(self, st: State) -> float:
         x = float(st.ball[0])
         return -x if self.mirror else x
@@ -353,13 +375,15 @@ class SoccerPhysicsEnv(gym.Env):
         try:
             frame = self._obs(st, mirror)
             self._last_obs[mirror] = frame
+            if self.obs_version == "v3":
+                self._last_rel[mirror] = self._rel_features(st, mirror)
         except ValueError:
             # Match mode: right after a goal the game reloads the pitch and, for a tick or so, reports an
             # incomplete body list. Repeat the last complete frame for that tick.
             frame = self._last_obs.get(mirror)
             if frame is None:
                 raise
-        if self.time_feature or self.modifier_feature:
+        if self.time_feature or self.modifier_feature or self.obs_version == "v3":
             full = np.empty(self.frame_dim, np.float32)  # one allocation instead of append + concatenate
             n = len(frame)
             full[:n] = frame
@@ -368,6 +392,10 @@ class SoccerPhysicsEnv(gym.Env):
                 n += 1
             if self.modifier_feature:
                 full[n:n + 7] = self._mods_vec
+                n += 7
+            if self.obs_version == "v3":
+                # Last, so snapshots trained without them (which keep each frame's first features) still work.
+                full[n:n + REL_FEATURES] = self._last_rel[mirror]
             frame = full
         if self.history == 1:
             return frame
@@ -382,7 +410,7 @@ class SoccerPhysicsEnv(gym.Env):
         """Egocentric observation: own player, own goalie, their player, their goalie, ball.
         mirror=True flips the x axis so that the observing team always attacks towards -x."""
         body_idx, player_idx = self._indices(st, mirror)
-        if self.obs_version == "v2":
+        if self.obs_version in ("v2", "v3"):
             return self._obs_v2(st, mirror, body_idx, player_idx)
         b = st.bodies[body_idx].astype(np.float32)  # (25, 6)
         x, y, ang, vx, vy, w = b.T
@@ -425,6 +453,23 @@ class SoccerPhysicsEnv(gym.Env):
             np.multiply(out, self._inv_std, out=out)
             np.clip(out, -10.0, 10.0, out=out)
         return out
+
+    def _rel_features(self, st: State, mirror: bool, normalize: bool = True) -> np.ndarray:
+        """obs v3 extras: body-relative positions, so the network doesn't have to learn the subtractions.
+        For each player (own, own goalie, theirs, their goalie, in the egocentric order): its 5 non-torso
+        parts minus its torso, then the ball minus its torso; (x, y) each, in the same mirrored world axes."""
+        body_idx, _ = self._indices(st, mirror)
+        xy = st.bodies[body_idx, :2].astype(np.float32)  # (25, 2): 4 players x 6 parts (torso first), then ball
+        if mirror:
+            xy[:, 0] = -xy[:, 0]
+        n_parts = len(PARTS)
+        players = xy[:4 * n_parts].reshape(4, n_parts, 2)
+        torso = players[:, :1, :]
+        rel = np.concatenate([players[:, 1:, :] - torso, xy[-1][None, None, :] - torso], axis=1)  # (4, 6, 2)
+        out = rel.reshape(-1)
+        if normalize and self._rel_norm is not None:
+            out = np.clip((out - self._rel_norm[0]) * self._rel_norm[1], -10.0, 10.0)
+        return out.astype(np.float32)
 
     def _info(self, st: State) -> dict:
         mine, theirs = (st.p2_score, st.p1_score) if self.mirror else (st.p1_score, st.p2_score)
