@@ -178,6 +178,7 @@ RAM per sf7 worker is about 0.75 GB (games + NumPy opponents). Fixed overhead is
 | sf7 p1 at 2.135B | 1107–1116 | same |
 | **sf7 p0 at 2.108B (champion)** | **1125–1128** | same |
 | sf7 p0 at 2.244B / p1 at 2.273B (day 25) | 1121 / 1117 (champion 1118, sf6 1090) | `runs/sf/h2h_sf7b_none.txt` |
+| sf7 at lr 3e-5: p0 at 2.569B / p1 at 2.612B (2026-12-07) | 1129 / 1122 (champion 1118, p0 at 2.244B 1126) | `runs/sf/h2h_sf7c_none.txt` |
 
 The three day-24 head-to-heads had 12,600 games each and 7 players. All used the classic variant
 except one on random modifiers.
@@ -233,7 +234,11 @@ match, classic). So the ceiling is the methods, not the game: there is skill the
 
 ## 6. Next steps (ranked)
 
-**Prepared 2026-12-03: `runs/sf8.sh`** (not started; start after sf7's lr-3e-5 check). Observation v3 =
+**Done 2026-12-07: §6.1 (lr 3e-5) didn't help.** +300M samples per policy at 3e-5: p0 1129, p1 1122 vs
+the champion's 1118 (12,600 games, ±14 each; +11 is under the ~+28 needed). sf7 stopped at p0 2.579B /
+p1 2.622B. The champion is unchanged.
+
+**Running since 2026-12-07 21:32: `runs/sf8.sh`**. Observation v3 =
 v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
 the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
 subtractions.
