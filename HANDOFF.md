@@ -238,7 +238,10 @@ match, classic). So the ceiling is the methods, not the game: there is skill the
 the champion's 1118 (12,600 games, ±14 each; +11 is under the ~+28 needed). sf7 stopped at p0 2.579B /
 p1 2.622B. The champion is unchanged.
 
-**Running since 2026-12-07 21:32: `runs/sf8.sh`**. Observation v3 =
+**Running since 2026-12-07 21:32: `runs/sf8.sh`**. First check (2026-12-08, 300 games per pair, ±20): sf8 p1 at 147M = 1100,
+p0 at 199M = 1096, champion 1122, sf8 p0 at 25M = 980 (`runs/sf/h2h_sf8a_none.txt`). That's ~+120 in
+175M samples, reaching the sf3–sf6 plateau level (~1090–1100) with ~10× fewer samples than those
+lineages. Next check at +300M per policy, 600 games per pair. Observation v3 =
 v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
 the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
 subtractions.

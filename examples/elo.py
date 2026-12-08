@@ -60,8 +60,8 @@ def play(args, snapshots, matches):
     """matches: list of (a, b, side, seed); returns (a, b, score of a in {0, 0.5, 1})."""
     rng = np.random.default_rng(matches[0][3] if matches else 0)
     players = {}
-    frame_dim = 195 + int(args.time_feature) + 7 * int(args.modifier_feature)
-    clock_frames = args.history if (args.time_feature or args.modifier_feature) else 0
+    frame_dim = 195 + int(args.time_feature) + 7 * int(args.modifier_feature) + 48 * int(args.obs == "v3")
+    clock_frames = args.history if frame_dim > 195 else 0  # frames longer than a player's: trim them
     get = lambda n: players.setdefault(  # noqa: E731
         n, make_player(n, snapshots, rng, args.argmax_pool_names, clock_frames, frame_dim))
     envs, out = {}, []
