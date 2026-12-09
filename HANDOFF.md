@@ -179,6 +179,8 @@ RAM per sf7 worker is about 0.75 GB (games + NumPy opponents). Fixed overhead is
 | **sf7 p0 at 2.108B (champion)** | **1125–1128** | same |
 | sf7 p0 at 2.244B / p1 at 2.273B (day 25) | 1121 / 1117 (champion 1118, sf6 1090) | `runs/sf/h2h_sf7b_none.txt` |
 | sf7 at lr 3e-5: p0 at 2.569B / p1 at 2.612B (2026-12-07) | 1129 / 1122 (champion 1118, p0 at 2.244B 1126) | `runs/sf/h2h_sf7c_none.txt` |
+| **sf8 p0 at 497M (obs v3, new champion, 2026-12-09)** | **1166–1177**, +60/+60/+66 over the sf7 champion | `runs/sf/h2h_sf8b_*.txt` |
+| sf8 p1 at 463M | 1146–1158 | same |
 
 The three day-24 head-to-heads had 12,600 games each and 7 players. All used the classic variant
 except one on random modifiers.
@@ -241,7 +243,13 @@ p1 2.622B. The champion is unchanged.
 **Running since 2026-12-07 21:32: `runs/sf8.sh`**. First check (2026-12-08, 300 games per pair, ±20): sf8 p1 at 147M = 1100,
 p0 at 199M = 1096, champion 1122, sf8 p0 at 25M = 980 (`runs/sf/h2h_sf8a_none.txt`). That's ~+120 in
 175M samples, reaching the sf3–sf6 plateau level (~1090–1100) with ~10× fewer samples than those
-lineages. Next check at +300M per policy, 600 games per pair. Observation v3 =
+lineages. Next check at +300M per policy, 600 games per pair.
+
+**Second check (2026-12-09): sf8 breaks the ceiling.** sf8 p0 at 497M beats the sf7 champion by **+60, +60
+and +66 Elo** in three 12,600-game head-to-heads (classic seed 0, classic seed 7, random variants). That's
+the first gain past the ~1100–1125 ceiling every lineage hit since day 2, with ~4× fewer samples than the
+old champion. It is the new champion: `runs/sf/champion_pool/champion_sf8_p0_497M.npz`. sf8 was still
+climbing (+74 from 199M to 497M), so it keeps training. Observation v3 =
 v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
 the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
 subtractions.
