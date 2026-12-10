@@ -181,6 +181,8 @@ RAM per sf7 worker is about 0.75 GB (games + NumPy opponents). Fixed overhead is
 | sf7 at lr 3e-5: p0 at 2.569B / p1 at 2.612B (2026-12-07) | 1129 / 1122 (champion 1118, p0 at 2.244B 1126) | `runs/sf/h2h_sf7c_none.txt` |
 | **sf8 p0 at 497M (obs v3, new champion, 2026-12-09)** | **1166–1177**, +60/+60/+66 over the sf7 champion | `runs/sf/h2h_sf8b_*.txt` |
 | sf8 p1 at 463M | 1146–1158 | same |
+| **sf8 p0 at 995M (champion, 2026-12-11)** | **1203–1215**, +51/+40/+47 over sf8 p0 at 497M | `runs/sf/h2h_sf8c_*.txt` |
+| sf8 p1 at 960M | 1194–1215 | same |
 
 The three day-24 head-to-heads had 12,600 games each and 7 players. All used the classic variant
 except one on random modifiers.
@@ -196,6 +198,8 @@ except one on random modifiers.
 Human check (day 3): Cyprien, by his own words "terrible at this game", beat the best ES agent 5–3.
 Human check (2026-12-03): Cyprien beat the champion (sf7 p0 at 2.108B) **5–1** (`watch.py --human`, one
 match, classic). So the ceiling is the methods, not the game: there is skill the agents haven't found.
+Human check (2026-12-10): **sf8 p0 at 995M beat Cyprien 5–3**, the first agent to beat him (one match,
+classic; it led 4–1). It rates ~+90 over the sf7 champion he beat 5–1.
 
 ### Run lineage
 `sf1` (MLP duels) → `sf2` (GRU) → `sf3` (+clock, shorter points) → `sf4` (frozen opponents) →
@@ -249,7 +253,11 @@ lineages. Next check at +300M per policy, 600 games per pair.
 and +66 Elo** in three 12,600-game head-to-heads (classic seed 0, classic seed 7, random variants). That's
 the first gain past the ~1100–1125 ceiling every lineage hit since day 2, with ~4× fewer samples than the
 old champion. It is the new champion: `runs/sf/champion_pool/champion_sf8_p0_497M.npz`. sf8 was still
-climbing (+74 from 199M to 497M), so it keeps training. Observation v3 =
+climbing (+74 from 199M to 497M), so it keeps training.
+
+**Third check (2026-12-11): still climbing.** sf8 p0 at 995M beats the 497M champion by +51/+40/+47 (three
+12,600-game rounds) and the sf7 champion by ~+92. New champion: `champion_sf8_p0_995M.npz`. It also beat
+Cyprien 5–3. Next check at p0 ≈ 1.5B. Observation v3 =
 v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
 the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
 subtractions.
