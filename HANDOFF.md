@@ -257,7 +257,12 @@ climbing (+74 from 199M to 497M), so it keeps training.
 
 **Third check (2026-12-11): still climbing.** sf8 p0 at 995M beats the 497M champion by +51/+40/+47 (three
 12,600-game rounds) and the sf7 champion by ~+92. New champion: `champion_sf8_p0_995M.npz`. It also beat
-Cyprien 5–3. Next check at p0 ≈ 1.5B. Observation v3 =
+Cyprien 5–3. Next check at p0 ≈ 1.5B.
+
+**Fourth check (2026-12-12): plateau.** sf8 p0 at 1.5B = 1209 vs the 995M champion's 1202 (+7, within ±20).
+The gains per ~500M samples went +74, +51, +7. The champion stays at 995M. Next lever (queued since day 3):
+the entropy bonus. sf8 resumed from 1.517B / 1.473B with `--exploration_loss_coeff 0.01` (was 0.003; the
+agents are nearly deterministic). Judge at +500M per policy against the 995M champion. Observation v3 =
 v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
 the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
 subtractions.
