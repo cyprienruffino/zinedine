@@ -262,7 +262,13 @@ Cyprien 5–3. Next check at p0 ≈ 1.5B.
 **Fourth check (2026-12-12): plateau.** sf8 p0 at 1.5B = 1209 vs the 995M champion's 1202 (+7, within ±20).
 The gains per ~500M samples went +74, +51, +7. The champion stays at 995M. Next lever (queued since day 3):
 the entropy bonus. sf8 resumed from 1.517B / 1.473B with `--exploration_loss_coeff 0.01` (was 0.003; the
-agents are nearly deterministic). Judge at +500M per policy against the 995M champion. Observation v3 =
+agents are nearly deterministic). Judge at +500M per policy against the 995M champion.
+
+**Fifth check (2026-12-14): the entropy bonus didn't help.** Policy entropy rose (0.08–0.09 → ~0.13 nats),
+but after +500M: p1 at 1.971B = +21, p0 at 2.047B = +1 over the 995M champion (`runs/sf/h2h_sf8e_none.txt`).
+sf8 has been flat for ~1B samples. Next: **frozen opponents** (like sf7), resumed from 2.066B / 1.988B, pool
+= sf8's own snapshots (newest half) + the champion pool, entropy bonus still 0.01. Samples per policy come at
+half the rate (one learner per game). Judge at +300M per policy. Observation v3 =
 v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
 the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
 subtractions.

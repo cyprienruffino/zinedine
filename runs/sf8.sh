@@ -7,6 +7,9 @@
 # frozen opponents (v2 snapshots still work in a v3 env: they keep the first features of each frame).
 # 2026-12-12: plateaued (+74, +51, then +7 per ~500M samples; champion p0 at 995M). Resumed with the entropy
 # bonus raised 0.003 -> 0.01 (the agents are nearly deterministic), judged against the 995M champion.
+# 2026-12-14: the entropy bonus didn't help either (+21 / +1 over the 995M champion after +500M). Switched to
+# frozen opponents (like sf7): each game pits the learner against a fixed snapshot from sf8's own pools (newest
+# half, --opponent_recent_frac 0.5) or the champion pool. Duels can cycle; a fixed, diverse pool can't.
 #
 # This script starts a supervisor that keeps the run alive for days while leaving RAM to Cyprien:
 #   - stops training when available RAM drops below 3.5 GB (kills the process group, so memory is freed)
@@ -25,7 +28,7 @@ cd "$(pwd)"
 train_pid() { ps -eo pid,args | awk '/[t]rain_sf\.py --experiment $EXP / && !/zsh|bash/ {print \$1}' | head -1; }
 start() {  # \$1 = number of workers
   (setsid nohup .venv-sf/bin/python examples/train_sf.py --experiment $EXP --num_workers \$1 --num_envs_per_worker 2 \\
-    --num_policies 2 --switch_cost 0 --shaping 0.02 --anneal_env_steps 4000000 --draw_penalty 0.6 --use_rnn True --rnn_type gru --rnn_size 256 --recurrence 64 --time_feature True --learning_rate 0.0001 --obs_version v3 --exploration_loss_coeff 0.01 --max_episode_steps 1000 --num_epochs 2 --modifiers random --modifier_feature True \\
+    --num_policies 2 --switch_cost 0 --shaping 0.02 --anneal_env_steps 4000000 --draw_penalty 0.6 --use_rnn True --rnn_type gru --rnn_size 256 --recurrence 64 --time_feature True --learning_rate 0.0001 --obs_version v3 --exploration_loss_coeff 0.01 --opponent_pool runs/sf/sf8/pool_p0,runs/sf/sf8/pool_p1,runs/sf/champion_pool --max_episode_steps 1000 --num_epochs 2 --modifiers random --modifier_feature True \\
     >> runs/sf/$EXP.log 2>&1 < /dev/null &)
 }
 while true; do
