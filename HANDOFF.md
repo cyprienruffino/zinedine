@@ -183,6 +183,8 @@ RAM per sf7 worker is about 0.75 GB (games + NumPy opponents). Fixed overhead is
 | sf8 p1 at 463M | 1146–1158 | same |
 | **sf8 p0 at 995M (champion, 2026-12-11)** | **1203–1215**, +51/+40/+47 over sf8 p0 at 497M | `runs/sf/h2h_sf8c_*.txt` |
 | sf8 p1 at 960M | 1194–1215 | same |
+| **sf8 p1 at 2.287B, frozen opponents (champion, 2026-12-15)** | **+22/+35/+28 (avg +28)** over sf8 p0 at 995M | `runs/sf/h2h_sf8f_*.txt` |
+| sf8 p0 at 2.389B, frozen opponents | +21/+32/+18 (avg +24) | same |
 
 The three day-24 head-to-heads had 12,600 games each and 7 players. All used the classic variant
 except one on random modifiers.
@@ -268,7 +270,12 @@ agents are nearly deterministic). Judge at +500M per policy against the 995M cha
 but after +500M: p1 at 1.971B = +21, p0 at 2.047B = +1 over the 995M champion (`runs/sf/h2h_sf8e_none.txt`).
 sf8 has been flat for ~1B samples. Next: **frozen opponents** (like sf7), resumed from 2.066B / 1.988B, pool
 = sf8's own snapshots (newest half) + the champion pool, entropy bonus still 0.01. Samples per policy come at
-half the rate (one learner per game). Judge at +300M per policy. Observation v3 =
+half the rate (one learner per game). Judge at +300M per policy.
+
+**Sixth check (2026-12-15): frozen opponents help a little.** After +300M per policy, sf8 p1 at 2.287B beats
+the 995M champion by +22/+35/+28 (three 12,600-game rounds; pooled ~3.5σ), p0 at 2.389B by +24 on average.
+New champion: `champion_sf8_p1_2287M.npz`. Smaller steps than earlier (+74, +51), but real. sf8 keeps
+training against frozen opponents; the champion pool (now including this champion) is part of the pool. Observation v3 =
 v2 + 48 body-relative positions at the end of each frame: for each player, its 5 non-torso parts and
 the ball relative to its torso. That was Cyprien's idea: the network shouldn't have to learn the
 subtractions.
